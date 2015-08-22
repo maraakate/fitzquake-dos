@@ -41,7 +41,7 @@ gltexture_t	*solidskytexture, *alphaskytexture;
 extern cvar_t gl_farclip;
 cvar_t r_fastsky = {"r_fastsky", "0"};
 cvar_t r_sky_quality = {"r_sky_quality", "12"};
-cvar_t r_skyalpha = {"r_skyalpha", "1"};
+cvar_t r_skyalpha = {"r_skyalpha", "0"}; /* FS: Problems with multitexturing and 3DFX */
 cvar_t r_skyfog = {"r_skyfog","0.5"};
 
 int		skytexorder[6] = {0,2,1,3,4,5}; //for skybox
