@@ -214,11 +214,11 @@ start:
 		{
 			if (surf->dlightframe != r_dlightframecount) // not dynamic until now
 			{
-				surf->dlightbits = bit;
+				surf->dlightbits[bit >> 5] = 1U << (bit & 31);
 				surf->dlightframe = r_dlightframecount;
 			}
 			else // already dynamic
-				surf->dlightbits |= bit;
+				surf->dlightbits[bit >> 5] |= 1U << (bit & 31);
 		}
 	}
 
@@ -249,7 +249,7 @@ void R_PushDlights (void)
 	{
 		if (l->die < cl.time || !l->radius)
 			continue;
-		R_MarkLights ( l, 1<<i, cl.worldmodel->nodes );
+		R_MarkLights (l, i, cl.worldmodel->nodes);
 	}
 }
 
