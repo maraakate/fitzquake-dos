@@ -2084,7 +2084,7 @@ void VID_InitFullDIB (HINSTANCE hInstance)
 VID_Init
 ===================
 */
-void	VID_Init (void)
+void	VID_Init (unsigned char *palette) /* FS: Palette unused in Windows.  Just for DOS */
 {
 	int		i, existingmode;
 	int		basenummodes, width, height, bpp, findbpp, done;

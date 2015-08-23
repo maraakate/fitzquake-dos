@@ -30,8 +30,9 @@ static char     *argvdummy = " ";
 static char     *safeargvs[NUM_SAFE_ARGVS] =
 	{"-stdvid", "-nolan", "-nosound", "-nocdaudio", "-nojoy", "-nomouse", "-dibonly"};
 
-cvar_t  registered = {"registered","0"};
-cvar_t  cmdline = {"cmdline","", false, true};
+cvar_t  registered = {"registered","0", false, false};
+/* sending cmdline upon CCREQ_RULE_INFO is evil */
+cvar_t  cmdline = {"cmdline","", false, false};
 
 qboolean        com_modified;   // set true if using non-id files
 
@@ -46,8 +47,13 @@ qboolean		msg_suppress_1 = 0;
 void COM_InitFilesystem (void);
 
 // if a packfile directory differs from this, it is assumed to be hacked
-#define PAK0_COUNT              339
-#define PAK0_CRC                32981
+#define PAK0_COUNT		339	/* id1/pak0.pak - v1.0x */
+#define PAK0_CRC_V100		13900	/* id1/pak0.pak - v1.00 */
+#define PAK0_CRC_V101		62751	/* id1/pak0.pak - v1.01 */
+#define PAK0_CRC_V106		32981	/* id1/pak0.pak - v1.06 */
+#define PAK0_CRC	(PAK0_CRC_V106)
+#define PAK0_COUNT_V091		308	/* id1/pak0.pak - v0.91/0.92, not supported */
+#define PAK0_CRC_V091		28804	/* id1/pak0.pak - v0.91/0.92, not supported */
 
 char	com_token[1024];
 int		com_argc;
@@ -924,13 +930,17 @@ void COM_FileBase (char *in, char *out)
 {
 	char *s, *s2;
 
+	if (!*in) {
+		*out = 0;
+		return;
+	}
 	s = in + strlen(in) - 1;
 
 	while (s != in && *s != '.')
 		s--;
 
-	for (s2 = s ; *s2 && *s2 != '/' ; s2--)
-	;
+	for (s2 = s ; s2 != in && *s2 != '/' ; s2--)
+	 ;
 
 	if (s-s2 < 2)
 		strcpy (out,"?model?");
@@ -942,6 +952,29 @@ void COM_FileBase (char *in, char *out)
 	}
 }
 
+/*
+============
+COM_FilePath
+
+Returns the path up to, but not including the last /
+============
+*/
+void COM_FilePath (char *in, char *out)
+{
+	char *s;
+
+	if (!*in) {
+		*out = 0;
+		return;
+	}
+	s = in + strlen(in) - 1;
+
+	while (s != in && *s != '/')
+		s--;
+
+	strncpy (out,in, s-in);
+	out[s-in] = 0;
+}
 
 /*
 ==================
@@ -1002,7 +1035,17 @@ skipwhite:
 			data++;
 		goto skipwhite;
 	}
-
+	
+// skip /*..*/ comments
+	if (c == '/' && data[1] == '*')
+	{
+		data += 2;
+		while (*data && !(*data == '*' && data[1] == '/'))
+			data++;
+		if (*data)
+			data += 2;
+		goto skipwhite;
+	}
 
 // handle quoted strings specially
 	if (c == '\"')
@@ -1010,7 +1053,8 @@ skipwhite:
 		data++;
 		while (1)
 		{
-			c = *data++;
+			if ((c = *data) != 0)
+				++data;
 			if (c=='\"' || !c)
 			{
 				com_token[len] = 0;
@@ -1095,7 +1139,7 @@ void COM_CheckRegistered (void)
 #endif
 		Con_Printf ("Playing shareware version.\n");
 		if (com_modified)
-			Sys_Error ("You must have the registered version to use modified games");
+			Con_Printf ("You must have the registered version to use modified games");
 		return;
 	}
 
@@ -1144,7 +1188,7 @@ void COM_InitArgv (int argc, char **argv)
 			break;
 	}
 
-	com_cmdline[n-1] = 0; //johnfitz -- kill the trailing space
+	com_cmdline[n] = 0;
 
 	safe = false;
 
@@ -1373,7 +1417,7 @@ void COM_WriteFile (char *filename, void *data, int len)
 
 	Sys_mkdir (com_gamedir); //johnfitz -- if we've switched to a nonexistant gamedir, create it now so we don't crash
 
-	sprintf (name, "%s/%s", com_gamedir, filename);
+	Com_sprintf (name, sizeof(name), "%s/%s", com_gamedir, filename);
 
 	handle = Sys_FileOpenWrite (name);
 	if (handle == -1)
@@ -1506,9 +1550,9 @@ int COM_FindFile (char *filename, int *handle, FILE **file)
 				if ( strchr (filename, '/') || strchr (filename,'\\'))
 					continue;
 			}
-
-			sprintf (netpath, "%s/%s",search->filename, filename);
-
+			
+			Com_sprintf (netpath, sizeof(netpath), "%s/%s",search->filename, filename);
+			
 			findtime = Sys_FileTime (netpath);
 			if (findtime == -1)
 				continue;
@@ -1520,11 +1564,11 @@ int COM_FindFile (char *filename, int *handle, FILE **file)
 			{
 #if defined(_WIN32)
 				if ((strlen(netpath) < 2) || (netpath[1] != ':'))
-					sprintf (cachepath,"%s%s", com_cachedir, netpath);
+					Com_sprintf (cachepath, sizeof(cachepath), "%s%s", com_cachedir, netpath);
 				else
-					sprintf (cachepath,"%s%s", com_cachedir, netpath+2);
+					Com_sprintf (cachepath, sizeof(cachepath), "%s%s", com_cachedir, netpath+2);
 #else
-				sprintf (cachepath,"%s%s", com_cachedir, netpath);
+				Com_sprintf (cachepath, sizeof(cachepath), "%s%s", com_cachedir, netpath);
 #endif
 
 				cachetime = Sys_FileTime (cachepath);
@@ -1722,6 +1766,17 @@ pack_t *COM_LoadPackFile (char *packfile)
 
 	numpackfiles = header.dirlen / sizeof(dpackfile_t);
 
+	if (header.dirlen < 0 || header.dirofs < 0)
+	{
+		Sys_Error ("Invalid packfile %s (dirlen: %i, dirofs: %i)",
+					packfile, header.dirlen, header.dirofs);
+	}
+	if (!numpackfiles)
+	{
+		Con_Printf ("WARNING: %s has no files, ignored\n", packfile);
+		Sys_FileClose (packhandle);
+		return NULL;
+	}
 	if (numpackfiles > MAX_FILES_IN_PACK)
 		Sys_Error ("%s has %i files", packfile, numpackfiles);
 
@@ -1740,7 +1795,7 @@ pack_t *COM_LoadPackFile (char *packfile)
 	CRC_Init (&crc);
 	for (i = 0; i < header.dirlen ; i++)
 		CRC_ProcessByte (&crc, ((byte *)info)[i]);
-	if (crc != PAK0_CRC)
+	if (crc != PAK0_CRC_V106 && crc != PAK0_CRC_V101 && crc != PAK0_CRC_V100)
 		com_modified = true;
 
 	// parse the directory
@@ -2093,21 +2148,4 @@ void Com_sprintf (char *dest, int size, char *fmt, ...)
 	if (len < 0 || len >= size) {
 		Con_Printf ("Com_sprintf: overflow of %i in %i\n", len, size);
 	}
-}
-
-void COM_FilePath (char *in, char *out)
-{
-	char *s;
-
-	if (!*in) {
-		*out = 0;
-		return;
-	}
-	s = in + strlen(in) - 1;
-
-	while (s != in && *s != '/')
-		s--;
-
-	strncpy (out,in, s-in);
-	out[s-in] = 0;
 }
