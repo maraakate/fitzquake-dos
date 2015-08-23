@@ -18,6 +18,10 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
+
+#ifndef __QUAKEDEFS_H
+#define __QUAKEDEFS_H
+
 // quakedef.h -- primary header for client
 
 //#define	GLTEST			// experimental stuff
@@ -231,9 +235,9 @@ typedef struct
 
 
 #include "wad.h"
-#include "draw.h"
 #include "cvar.h"
 #include "screen.h"
+#include "draw.h"
 #include "net.h"
 #include "protocol.h"
 #include "cmd.h"
@@ -312,6 +316,7 @@ void Host_Frame (float time);
 void Host_Quit_f (void);
 void Host_ClientCommands (char *fmt, ...);
 void Host_ShutdownServer (qboolean crash);
+void Host_WriteConfiguration (void);
 
 extern qboolean		msg_suppress_1;		// suppresses resolution and cache size console output
 										//  an fullscreen DIB focus gain/loss
@@ -360,3 +365,11 @@ void Sys_FindClose (void);
 #define Q_vsnprintf  vsnprintf
 #endif
 void COM_FilePath (char *in, char *out);
+
+/* FS: Missing prototypes */
+void ExtraMaps_Init (void);
+void Modlist_Init (void);
+void TraceLine (vec3_t start, vec3_t end, vec3_t impact);
+
+#endif	/* __QUAKEDEFS_H */
+

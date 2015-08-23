@@ -76,3 +76,6 @@ int VID_SetMode (int modenum); //johnfitz -- removed palette from argument list
 
 void VID_HandlePause (qboolean pause);
 // called only on Win32, when pause happens, so the mouse can be released
+
+/* FS: Missing prototypes */
+void VID_SyncCvars (void);

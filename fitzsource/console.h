@@ -19,6 +19,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
 
+#ifndef __CONSOLE_H
+#define __CONSOLE_H
+
 //
 // console
 //
@@ -48,3 +51,8 @@ void Con_ToggleConsole_f (void);
 
 void Con_NotifyBox (char *text);	// during startup for sound / cd warnings
 
+char *Con_Quakebar (int len);
+void Con_TabComplete (void);
+void Con_LogCenterPrint (char *str);
+
+#endif	/* __CONSOLE_H */

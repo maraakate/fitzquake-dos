@@ -19,22 +19,11 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
 
+#ifndef _QUAKE_DRAW_H
+#define _QUAKE_DRAW_H
+
 // draw.h -- these are the only functions outside the refresh allowed
 // to touch the vid buffer
-
-//johnfitz -- stuff for 2d drawing control
-typedef enum {
-	CANVAS_NONE,
-	CANVAS_DEFAULT,
-	CANVAS_CONSOLE,
-	CANVAS_MENU,
-	CANVAS_SBAR,
-	CANVAS_WARPIMAGE,
-	CANVAS_CROSSHAIR,
-	CANVAS_BOTTOMLEFT,
-	CANVAS_BOTTOMRIGHT,
-	CANVAS_TOPRIGHT,
-} canvastype;
 
 extern	qpic_t		*draw_disc;	// also used on sbar
 
@@ -51,3 +40,9 @@ void Draw_FadeScreen (void);
 void Draw_String (int x, int y, char *str);
 qpic_t *Draw_PicFromWad (char *name);
 qpic_t *Draw_CachePic (char *path);
+void Draw_NewGame (void);
+
+void GL_SetCanvas (canvastype newcanvas); //johnfitz
+
+#endif	/* _QUAKE_DRAW_H */
+

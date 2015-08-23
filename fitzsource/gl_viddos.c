@@ -29,6 +29,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "vid_dos.h"
 #include "GL/fxmesa.h"
+#include <GL/dmesa.h>
 
 #define WARP_WIDTH              320
 #define WARP_HEIGHT             200

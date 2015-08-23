@@ -1082,8 +1082,6 @@ void R_BuildLightMap (msurface_t *surf, byte *dest, int stride)
 	}
 
 // bound, invert, and shift
-store:
-
 	//johnfitz -- only support GL_RGB lightmaps
 	switch (gl_lightmap_format)
 	{

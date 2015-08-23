@@ -277,7 +277,7 @@ void Sbar_DrawPic (int x, int y, qpic_t *pic)
 Sbar_DrawPicAlpha -- johnfitz
 =============
 */
-Sbar_DrawPicAlpha (int x, int y, qpic_t *pic, float alpha)
+void Sbar_DrawPicAlpha (int x, int y, qpic_t *pic, float alpha)
 {
 	glDisable (GL_ALPHA_TEST);
 	glEnable (GL_BLEND);

@@ -227,9 +227,9 @@ void TexMgr_Imagedump_f (void)
 	for (glt=active_gltextures; glt; glt=glt->next)
 	{
 		Q_strcpy(tempname, glt->name);
-		while (c = strchr(tempname, ':')) *c = '_';
-		while (c = strchr(tempname, '/')) *c = '_';
-		while (c = strchr(tempname, '*')) *c = '_';
+		while ( (c = strchr(tempname, ':')) ) *c = '_';
+		while ( (c = strchr(tempname, '/')) ) *c = '_';
+		while ( (c = strchr(tempname, '*')) ) *c = '_';
 		sprintf(tganame, "imagedump/%s.tga", tempname);
 
 		GL_Bind (glt);
@@ -1214,7 +1214,7 @@ void TexMgr_ReloadImage (gltexture_t *glt, int shirt, int pants)
 		data += glt->source_offset;
 	}
 	else if (glt->source_file[0] && !glt->source_offset)
-		data = Image_LoadImage (glt->source_file, &glt->source_width, &glt->source_height); //simple file
+		data = Image_LoadImage (glt->source_file, (int *)&glt->source_width, (int *)&glt->source_height); //simple file
 	else if (!glt->source_file[0] && glt->source_offset)
 		data = (byte *) glt->source_offset; //image in memory
 

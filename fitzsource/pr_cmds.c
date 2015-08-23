@@ -23,6 +23,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #define	RETURN_EDICT(e) (((int *)pr_globals)[OFS_RETURN] = EDICT_TO_PROG(e))
 
+void PF_ambientsound (void);
+
 /*
 ===============================================================================
 
@@ -537,10 +539,12 @@ void PF_ambientsound (void)
 
 	//johnfitz -- PROTOCOL_FITZQUAKE
 	if (soundnum > 255)
+	{
 		if (sv.protocol == PROTOCOL_NETQUAKE)
 			return; //don't send any info protocol can't support
 		else
 			large = true;
+	}
 	//johnfitz
 
 // add an svc_spawnambient command to the level signon packet

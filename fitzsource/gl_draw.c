@@ -34,8 +34,6 @@ gltexture_t *char_texture; //johnfitz
 qpic_t		*pic_ovr, *pic_ins; //johnfitz -- new cursor handling
 qpic_t		*pic_nul; //johnfitz -- for missing gfx, don't crash
 
-void GL_SetCanvas (canvastype newcanvas);
-
 //johnfitz -- new pics
 byte pic_ovr_data[8][8] =
 {

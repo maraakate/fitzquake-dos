@@ -18,9 +18,14 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
+
+#ifndef _QUAKE_SCREEN_H
+#define _QUAKE_SCREEN_H
+
 // screen.h
 
 void SCR_Init (void);
+void SCR_LoadPics (void);
 
 void SCR_UpdateScreen (void);
 
@@ -52,6 +57,20 @@ extern qboolean		block_drawing;
 
 void SCR_UpdateWholeScreen (void);
 
+//johnfitz -- stuff for 2d drawing control
+typedef enum {
+	CANVAS_NONE,
+	CANVAS_DEFAULT,
+	CANVAS_CONSOLE,
+	CANVAS_MENU,
+	CANVAS_SBAR,
+	CANVAS_WARPIMAGE,
+	CANVAS_CROSSHAIR,
+	CANVAS_BOTTOMLEFT,
+	CANVAS_BOTTOMRIGHT,
+	CANVAS_TOPRIGHT,
+	CANVAS_INVALID = -1
+} canvastype;
 extern	cvar_t		scr_menuscale;
 extern	cvar_t		scr_sbarscale;
 extern	cvar_t		scr_conwidth;
@@ -60,3 +79,6 @@ extern	cvar_t		scr_crosshaircale;
 //johnfitz
 
 extern int scr_tileclear_updates; //johnfitz
+
+#endif	/* _QUAKE_SCREEN_H */
+

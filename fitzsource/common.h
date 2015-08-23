@@ -18,6 +18,10 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
+
+#ifndef _Q_COMMON_H
+#define _Q_COMMON_H
+
 // comndef.h  -- general definitions
 
 #if !defined BYTE_DEFINED
@@ -195,3 +199,5 @@ char **COM_ListFiles( char *findname, int *numfiles, unsigned musthave, unsigned
 char *COM_NextPath (char *prevpath);
 void Com_sprintf (char *dest, int size, char *fmt, ...);
 extern	qboolean	warpspasm, nehahra, extended_mod; /* FS: For Nehara */
+void COM_CreatePath (char *path);
+#endif	/* _Q_COMMON_H */
