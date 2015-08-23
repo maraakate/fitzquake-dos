@@ -52,7 +52,7 @@ BSC32=bscmake.exe
 # ADD BSC32 /nologo
 LINK32=link.exe
 # ADD BASE LINK32 kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib /nologo /subsystem:console /machine:I386
-# ADD LINK32 .\dxsdk\sdk\lib\dxguid.lib opengl32.lib comctl32.lib winmm.lib wsock32.lib user32.lib gdi32.lib /nologo /subsystem:windows /machine:I386 /out:"D:\Games\Quake\fitzquake.exe"
+# ADD LINK32 .\dxsdk\sdk\lib\dxguid.lib opengl32.lib comctl32.lib winmm.lib wsock32.lib user32.lib gdi32.lib /nologo /subsystem:windows /machine:I386
 # SUBTRACT LINK32 /pdb:none /debug /nodefaultlib
 
 !ELSEIF  "$(CFG)" == "Fitzquake - Win32 Debug"
@@ -137,6 +137,14 @@ SOURCE=.\snd_mem.c
 # Begin Source File
 
 SOURCE=.\snd_mix.c
+# End Source File
+# Begin Source File
+
+SOURCE=.\snd_strm.c
+# End Source File
+# Begin Source File
+
+SOURCE=.\snd_wavstream.c
 # End Source File
 # Begin Source File
 
@@ -368,6 +376,10 @@ SOURCE=.\sbar.c
 # PROP Default_Filter ""
 # Begin Source File
 
+SOURCE=.\cfgfile.c
+# End Source File
+# Begin Source File
+
 SOURCE=.\common.c
 # End Source File
 # Begin Source File
@@ -385,6 +397,10 @@ SOURCE=.\host_cmd.c
 # Begin Source File
 
 SOURCE=.\mathlib.c
+# End Source File
+# Begin Source File
+
+SOURCE=.\sys_find.c
 # End Source File
 # Begin Source File
 

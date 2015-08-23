@@ -1254,7 +1254,9 @@ void M_Options_Key (int k)
 			Cbuf_AddText ("exec default.cfg\n");
 			break;
 		case 12:
+#ifndef __DJGPP__
 			M_Menu_Video_f ();
+#endif
 			break;
 		default:
 			M_AdjustSliders (1);
@@ -1503,19 +1505,25 @@ void M_Keys_Key (int k)
 
 void M_Menu_Video_f (void)
 {
+#ifndef __DJGPP__
 	(*vid_menucmdfn) (); //johnfitz
+#endif
 }
 
 
 void M_Video_Draw (void)
 {
+#ifndef __DJGPP__
 	(*vid_menudrawfn) ();
+#endif
 }
 
 
 void M_Video_Key (int key)
 {
+#ifndef __DJGPP__
 	(*vid_menukeyfn) (key);
+#endif
 }
 
 //=============================================================================
@@ -3025,7 +3033,9 @@ void M_Draw (void)
 		break;
 
 	case m_video:
+#ifndef __DJGPP__
 		M_Video_Draw ();
+#endif
 		break;
 
 	case m_help:
@@ -3117,7 +3127,9 @@ void M_Keydown (int key)
 		return;
 
 	case m_video:
+#ifndef __DJGPP__
 		M_Video_Key (key);
+#endif
 		return;
 
 	case m_help:

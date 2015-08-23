@@ -34,7 +34,7 @@ short	*snd_out;
 
 void Snd_WriteLinearBlastStereo16 (void);
 
-#if	!id386
+#if	!id386 || _WIN32
 void Snd_WriteLinearBlastStereo16 (void)
 {
 	int		i;
@@ -376,7 +376,7 @@ void SND_InitScaletable (void)
 }
 
 
-#if	!id386
+#if	!id386 || _WIN32
 
 void SND_PaintChannelFrom8 (channel_t *ch, sfxcache_t *sc, int count)
 {
