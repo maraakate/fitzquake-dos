@@ -102,6 +102,7 @@ static qboolean	skipwincheck, win95;
 void MaskExceptions (void);
 void Sys_PushFPCW_SetHigh (void);
 void Sys_PopFPCW (void);
+extern void Sys_InitDXE3 (void);
 
 #define LEAVE_FOR_CACHE (512*1024)		//FIXME: tune
 #define LOCKED_FOR_MALLOC (128*1024)	//FIXME: tune
@@ -392,6 +393,8 @@ void Sys_Init(void)
 
 	_go32_interrupt_stack_size = 4 * 1024;
 	_go32_rmcb_stack_size = 4 * 1024;
+
+	Sys_InitDXE3();
 }
 
 void Sys_Shutdown(void)
@@ -555,6 +558,7 @@ void Sys_Error (char *error, ...)
 	Host_Shutdown();
 	fprintf(stderr, "Error: %s\n", string);
 
+	__djgpp_nearptr_disable(); /* FS: Everyone else is a master DOS DPMI programmer.  Pretty sure CWSDPMI is already taking care of this... */
 
 	// Sys_AtExit is called by exit to shutdown the system
 	exit(0);

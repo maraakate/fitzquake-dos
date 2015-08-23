@@ -16,11 +16,7 @@ USE_SNDPCI=0
 
 CFLAGS = -g -Wall -O2 -Wno-unused-variable -Wno-unused-but-set-variable -fno-strict-aliasing -fomit-frame-pointer -I../3rdparty/include -I../3rdparty/include/glide3 -DGLQUAKE -DNDEBUG -mtune=pentium
 
-ifeq ($(H5),1)
-LIBS   = -L../3rdparty/lib -lgl -lglid3_v5
-else
-LIBS   = -L../3rdparty/lib -lgl -lglid3_v1
-endif
+LIBS   = -L../3rdparty/lib -lgl -lglid3
 
 ifeq ($(USE_SNDPCI),1)
 CFLAGS+= -DUSE_SNDPCI
