@@ -346,7 +346,7 @@ void Sys_Error (char *error, ...)
 		vsprintf (text, error, argptr);
 		va_end (argptr);
 
-		sprintf (text2, "ERROR: %s\n", text);
+		Com_sprintf (text2, sizeof(text2), "ERROR: %s\n", text);
 		WriteFile (houtput, text5, strlen (text5), &dummy, NULL);
 		WriteFile (houtput, text4, strlen (text4), &dummy, NULL);
 		WriteFile (houtput, text2, strlen (text2), &dummy, NULL);
@@ -760,13 +760,17 @@ int WINAPI WinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLin
 	if (parms.memsize > MAXIMUM_WIN_MEMORY)
 		parms.memsize = MAXIMUM_WIN_MEMORY;
 
-	if (COM_CheckParm ("-heapsize"))
-	{
-		t = COM_CheckParm("-heapsize") + 1;
+	if (extended_mod) /* FS: For big boy mods */
+		parms.memsize = (int) 64 * 1024 * 1024;
 
-		if (t < com_argc)
-			parms.memsize = Q_atoi (com_argv[t]) * 1024;
-	}
+	/* FS */
+	t = COM_CheckParm("-mem");
+	if (t && t < com_argc-1)
+		parms.memsize = Q_atoi(com_argv[t+1]) * 1024 * 1024;
+
+	t = COM_CheckParm("-heapsize");
+	if (t && t < com_argc-1)
+		parms.memsize = Q_atoi(com_argv[t+1]) * 1024;
 
 	parms.membase = malloc (parms.memsize);
 

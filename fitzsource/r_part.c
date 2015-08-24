@@ -84,7 +84,7 @@ void R_InitParticleTextures (void)
 			*dst++ = 255;
 			*dst++ = R_ParticleTextureLookup(x, y, 8);
 		}
-	particletexture1 = TexMgr_LoadImage (NULL, "particle1", 64, 64, SRC_RGBA, particle1_data, "", (unsigned)particle1_data, TEXPREF_PERSIST | TEXPREF_ALPHA | TEXPREF_LINEAR);
+	particletexture1 = TexMgr_LoadImage (NULL, "particle1", 64, 64, SRC_RGBA, particle1_data, "", (src_offset_t)particle1_data, TEXPREF_PERSIST | TEXPREF_ALPHA | TEXPREF_LINEAR);
 
 	// particle texture 2 -- square
 	dst = particle2_data;
@@ -96,7 +96,7 @@ void R_InitParticleTextures (void)
 			*dst++ = 255;
 			*dst++ = x || y ? 0 : 255;
 		}
-	particletexture2 = TexMgr_LoadImage (NULL, "particle2", 2, 2, SRC_RGBA, particle2_data, "", (unsigned)particle2_data, TEXPREF_PERSIST | TEXPREF_ALPHA | TEXPREF_NEAREST);
+	particletexture2 = TexMgr_LoadImage (NULL, "particle2", 2, 2, SRC_RGBA, particle2_data, "", (src_offset_t)particle2_data, TEXPREF_PERSIST | TEXPREF_ALPHA | TEXPREF_NEAREST);
 
 	// particle texture 3 -- blob
 	dst = particle3_data;
@@ -108,7 +108,7 @@ void R_InitParticleTextures (void)
 			*dst++ = 255;
 			*dst++ = R_ParticleTextureLookup(x, y, 2);
 		}
-	particletexture3 = TexMgr_LoadImage (NULL, "particle3", 64, 64, SRC_RGBA, particle3_data, "", (unsigned)particle3_data, TEXPREF_PERSIST | TEXPREF_ALPHA | TEXPREF_LINEAR);
+	particletexture3 = TexMgr_LoadImage (NULL, "particle3", 64, 64, SRC_RGBA, particle3_data, "", (src_offset_t)particle3_data, TEXPREF_PERSIST | TEXPREF_ALPHA | TEXPREF_LINEAR);
 
 
 	//set default
@@ -186,16 +186,17 @@ float	timescale = 0.01;
 
 void R_EntityParticles (entity_t *ent)
 {
-	int			count;
 	int			i;
 	particle_t	*p;
 	float		angle;
-	float		sr, sp, sy, cr, cp, cy;
+	float		sp, sy, cp, cy;
+//	float		sr, cr;
+//	int		count;
 	vec3_t		forward;
 	float		dist;
 
 	dist = 64;
-	count = 50;
+//	count = 50;
 
 	if (!avelocities[0][0])
 	{
@@ -216,8 +217,8 @@ void R_EntityParticles (entity_t *ent)
 		sp = sin(angle);
 		cp = cos(angle);
 		angle = cl.time * avelocities[i][2];
-		sr = sin(angle);
-		cr = cos(angle);
+	//	sr = sin(angle);
+	//	cr = cos(angle);
 
 		forward[0] = cp*cy;
 		forward[1] = cp*sy;
@@ -269,9 +270,12 @@ void R_ReadPointFile_f (void)
 	int		r;
 	int		c;
 	particle_t	*p;
-	char	name[MAX_OSPATH];
+	char	name[MAX_QPATH];
 
-	sprintf (name,"maps/%s.pts", sv.name);
+	if (cls.state != ca_connected)
+		return;			// need an active map.
+
+	Com_sprintf (name, sizeof(name), "maps/%s.pts", sv.name);
 
 	COM_FOpenFile (name, &f);
 	if (!f)
@@ -716,7 +720,7 @@ void CL_RunParticles (void)
 {
 	particle_t		*p, *kill;
 	int				i;
-	float			time1, time2, time3, dvel, frametime, scale, grav;
+	float			time1, time2, time3, dvel, frametime, grav;
 	extern	cvar_t	sv_gravity;
 
 	frametime = cl.time - cl.oldtime;
