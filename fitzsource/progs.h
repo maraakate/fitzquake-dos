@@ -38,7 +38,7 @@ typedef struct edict_s
 	qboolean		free;
 	link_t			area;				// linked to a division node or leaf
 	int				num_leafs;
-	short			leafnums[MAX_ENT_LEAFS];
+	int		leafnums[MAX_ENT_LEAFS]; /* was short -- changed to int for bsp2 support */
 	entity_state_t	baseline;
 	unsigned char	alpha;				// johnfitz -- hack to support alpha since it's not part of entvars_t
 	qboolean		sendinterval;		// johnfitz -- send time until nextthink to client for better lerp timing

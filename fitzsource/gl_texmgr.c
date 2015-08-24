@@ -32,6 +32,8 @@ const int	gl_alpha_format = 4;
 #define	MAX_GLTEXTURES	2048
 gltexture_t	*active_gltextures, *free_gltextures;
 int numgltextures;
+unsigned int d_8to24table_fbright_fence[256];
+unsigned int d_8to24table_nobright_fence[256];
 
 /*
 ================================================================================
@@ -417,8 +419,6 @@ TexMgr_LoadPalette -- johnfitz -- was VID_SetPalette, moved here, renamed, rewri
 */
 void TexMgr_LoadPalette (void)
 {
-	byte mask[] = {255,255,255,0};
-	byte black[] = {0,0,0,255};
 	byte *pal, *src, *dst;
 	int i, mark;
 	FILE *f;
@@ -428,51 +428,67 @@ void TexMgr_LoadPalette (void)
 		Sys_Error ("Couldn't load gfx/palette.lmp");
 
 	mark = Hunk_LowMark ();
-	pal = Hunk_Alloc (768);
+	pal = (byte *) Hunk_Alloc (768);
 	fread (pal, 1, 768, f);
 	fclose(f);
 
 	//standard palette, 255 is transparent
 	dst = (byte *)d_8to24table;
 	src = pal;
-	for (i=0; i<256; i++)
+	for (i = 0; i < 256; i++)
 	{
 		*dst++ = *src++;
 		*dst++ = *src++;
 		*dst++ = *src++;
 		*dst++ = 255;
 	}
-	d_8to24table[255] &= *(int *)mask;
+	((byte *) &d_8to24table[255]) [3] = 0;
 
 	//fullbright palette, 0-223 are black (for additive blending)
 	src = pal + 224*3;
-	dst = (byte *)(d_8to24table_fbright) + 224*4;
-	for (i=224; i<256; i++)
+	dst = (byte *) &d_8to24table_fbright[224];
+	for (i = 224; i < 256; i++)
 	{
 		*dst++ = *src++;
 		*dst++ = *src++;
 		*dst++ = *src++;
 		*dst++ = 255;
 	}
-	for (i=0; i<224; i++)
-		d_8to24table_fbright[i] = *(int *)black;
+	for (i = 0; i < 224; i++)
+	{
+		dst = (byte *) &d_8to24table_fbright[i];
+		dst[3] = 255;
+		dst[2] = dst[1] = dst[0] = 0;
+	}
 
 	//nobright palette, 224-255 are black (for additive blending)
 	dst = (byte *)d_8to24table_nobright;
 	src = pal;
-	for (i=0; i<256; i++)
+	for (i = 0; i < 256; i++)
 	{
 		*dst++ = *src++;
 		*dst++ = *src++;
 		*dst++ = *src++;
 		*dst++ = 255;
 	}
-	for (i=224; i<256; i++)
-		d_8to24table_nobright[i] = *(int *)black;
+	for (i = 224; i < 256; i++)
+	{
+		dst = (byte *) &d_8to24table_nobright[i];
+		dst[3] = 255;
+		dst[2] = dst[1] = dst[0] = 0;
+	}
+
+	//fullbright palette, for fence textures
+	memcpy(d_8to24table_fbright_fence, d_8to24table_fbright, 256*4);
+	d_8to24table_fbright_fence[255] = 0; // Alpha of zero.
+
+	//nobright palette, for fence textures
+	memcpy(d_8to24table_nobright_fence, d_8to24table_nobright, 256*4);
+	d_8to24table_nobright_fence[255] = 0; // Alpha of zero.
 
 	//conchars palette, 0 and 255 are transparent
 	memcpy(d_8to24table_conchars, d_8to24table, 256*4);
-	d_8to24table_conchars[0] &= *(int *)mask;
+	((byte *) &d_8to24table_conchars[0]) [3] = 0;
 
 	Hunk_FreeToLowMark (mark);
 }
@@ -1038,12 +1054,18 @@ void TexMgr_LoadImage8 (gltexture_t *glt, byte *data)
 	// choose palette and padbyte
 	if (glt->flags & TEXPREF_FULLBRIGHT)
 	{
-		usepal = d_8to24table_fbright;
+		if (glt->flags & TEXPREF_ALPHA)
+			usepal = d_8to24table_fbright_fence;
+		else
+			usepal = d_8to24table_fbright;
 		padbyte = 0;
 	}
 	else if (glt->flags & TEXPREF_NOBRIGHT && gl_fullbrights.value)
 	{
-		usepal = d_8to24table_nobright;
+		if (glt->flags & TEXPREF_ALPHA)
+			usepal = d_8to24table_nobright_fence;
+		else
+			usepal = d_8to24table_nobright;
 		padbyte = 0;
 	}
 	else if (glt->flags & TEXPREF_CONCHARS)

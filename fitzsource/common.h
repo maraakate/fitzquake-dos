@@ -159,7 +159,7 @@ void COM_Init (char *path);
 void COM_InitArgv (int argc, char **argv);
 
 char *COM_SkipPath (char *pathname);
-void COM_StripExtension (char *in, char *out);
+void COM_StripExtension (const char *in, char *out, size_t outsize);
 void COM_FileBase (char *in, char *out);
 void COM_DefaultExtension (char *path, char *extension);
 

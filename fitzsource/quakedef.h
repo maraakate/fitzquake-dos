@@ -65,6 +65,19 @@ void	VID_UnlockBuffer (void);
 
 #endif
 
+#ifdef __DJGPP__ /* FS: 2.05 finally has stdint.h! */
+	#include <stdint.h>
+#else
+	#ifndef intptr_t /* FS: This is probably not portable for non-x86. */
+		typedef int	intptr_t;
+	#endif // intptr_t
+#endif // __DJGPP__
+
+#ifdef _WIN32
+typedef unsigned int	GLuint;		/* 4-byte unsigned */
+typedef unsigned int	GLenum;
+#endif
+
 #if defined __i386__ // && !defined __sun__
 #define id386	1
 #else

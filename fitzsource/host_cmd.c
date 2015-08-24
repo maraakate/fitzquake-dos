@@ -189,6 +189,7 @@ void Host_Game_f (void)
 
 		//clear out and reload appropriate data
 		Cache_Flush ();
+		Mod_ResetAll();
 		if (!isDedicated)
 		{
 			TexMgr_NewGame ();
@@ -273,7 +274,7 @@ void ExtraMaps_Init (void) //TODO: move win32 specific stuff to sys_win.c
 				continue;
 			do
 			{
-				COM_StripExtension(FindFileData.cFileName, mapname);
+				COM_StripExtension(FindFileData.cFileName, mapname, sizeof(mapname));
 				ExtraMaps_Add (mapname);
 			} while (FindNextFile(Find, &FindFileData));
 		}
@@ -284,7 +285,7 @@ void ExtraMaps_Init (void) //TODO: move win32 specific stuff to sys_win.c
 					if (strstr(pak->files[i].name, ".bsp"))
 						if (pak->files[i].filelen > 32*1024) // don't list files under 32k (ammo boxes etc)
 						{
-							COM_StripExtension(pak->files[i].name + 5, mapname);
+							COM_StripExtension(pak->files[i].name + 5, mapname, sizeof(mapname));
 							ExtraMaps_Add (mapname);
 						}
 		}
@@ -442,14 +443,14 @@ void Host_Mapname_f (void)
 
 	if (sv.active)
 	{
-		COM_StripExtension (sv.worldmodel->name + 5, name);
+		COM_StripExtension (sv.worldmodel->name + 5, name, sizeof(name));
 		Con_Printf ("\"mapname\" is \"%s\"\n", name);
 		return;
 	}
 
 	if (cls.state == ca_connected)
 	{
-		COM_StripExtension (cl.worldmodel->name + 5, name);
+		COM_StripExtension (cl.worldmodel->name + 5, name, sizeof(name));
 		Con_Printf ("\"mapname\" is \"%s\"\n", name);
 		return;
 	}

@@ -1313,7 +1313,6 @@ void SV_SpawnServer (char *server)
 //
 	Host_ClearMemory ();
 
-	memset (&sv, 0, sizeof(sv));
 
 	strcpy (sv.name, server);
 

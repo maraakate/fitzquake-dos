@@ -99,6 +99,7 @@ typedef struct texture_s
 #define SURF_DRAWBACKGROUND	0x40
 #define SURF_UNDERWATER		0x80
 #define SURF_NOTEXTURE		0x100 //johnfitz
+#define SURF_DRAWFENCE		0x200
 
 // !!! if this is changed, it must be changed in asm_draw.h too !!!
 typedef struct
@@ -447,6 +448,7 @@ typedef struct model_s
 
 void	Mod_Init (void);
 void	Mod_ClearAll (void);
+void	Mod_ResetAll (void); // for gamedir changes (Host_Game_f)
 model_t *Mod_ForName (char *name, qboolean crash);
 void	*Mod_Extradata (model_t *mod);	// handles caching
 void	Mod_TouchModel (char *name);
@@ -454,4 +456,5 @@ void	Mod_TouchModel (char *name);
 mleaf_t *Mod_PointInLeaf (float *p, model_t *model);
 byte	*Mod_LeafPVS (mleaf_t *leaf, model_t *model);
 
+void Mod_SetExtraFlags (model_t *mod);
 #endif	// __MODEL__

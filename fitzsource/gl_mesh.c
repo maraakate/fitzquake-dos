@@ -35,7 +35,7 @@ ALIAS MODEL DISPLAY LIST GENERATION
 model_t		*aliasmodel;
 aliashdr_t	*paliashdr;
 
-qboolean	used[8192];
+int		used[8192]; // qboolean
 
 // the command list holds counts and s/t values that are valid for
 // every frame
@@ -202,13 +202,7 @@ void BuildTris (void)
 {
 	int		i, j, k;
 	int		startv;
-	mtriangle_t	*last, *check;
-	int		m1, m2;
-	int		striplength;
-	trivertx_t	*v;
-	mtriangle_t *tv;
 	float	s, t;
-	int		index;
 	int		len, bestlen, besttype;
 	int		bestverts[1024];
 	int		besttris[1024];
@@ -227,6 +221,7 @@ void BuildTris (void)
 			continue;
 
 		bestlen = 0;
+		besttype = 0;
 		for (type = 0 ; type < 2 ; type++)
 //	type = 1;
 		{
@@ -259,6 +254,7 @@ void BuildTris (void)
 
 		for (j=0 ; j<bestlen+2 ; j++)
 		{
+			int		tmp;
 			// emit a vertex into the reorder buffer
 			k = bestverts[j];
 			vertexorder[numorder++] = k;
@@ -271,8 +267,14 @@ void BuildTris (void)
 			s = (s + 0.5) / pheader->skinwidth;
 			t = (t + 0.5) / pheader->skinheight;
 
-			*(float *)&commands[numcommands++] = s;
-			*(float *)&commands[numcommands++] = t;
+		//	*(float *)&commands[numcommands++] = s;
+		//	*(float *)&commands[numcommands++] = t;
+			// NOTE: 4 == sizeof(int)
+			//	   == sizeof(float)
+			memcpy (&tmp, &s, 4);
+			commands[numcommands++] = tmp;
+			memcpy (&tmp, &t, 4);
+			commands[numcommands++] = tmp;
 		}
 	}
 
@@ -293,13 +295,8 @@ GL_MakeAliasModelDisplayLists
 void GL_MakeAliasModelDisplayLists (model_t *m, aliashdr_t *hdr)
 {
 	int		i, j;
-	maliasgroup_t	*paliasgroup;
 	int			*cmds;
 	trivertx_t	*verts;
-	char	cache[MAX_QPATH], fullpath[MAX_OSPATH], *c;
-	FILE	*f;
-	int		len;
-	byte	*data;
 	float	hscale, vscale; //johnfitz -- padded skins
 	int		count; //johnfitz -- precompute texcoords for padded skins
 	int		*loadcmds; //johnfitz
@@ -313,75 +310,14 @@ void GL_MakeAliasModelDisplayLists (model_t *m, aliashdr_t *hdr)
 	paliashdr = hdr;	// (aliashdr_t *)Mod_Extradata (m);
 
 //johnfitz -- generate meshes
-
-#if 1 //always regenerate meshes
-
 	Con_DPrintf ("meshing %s...\n",m->name);
 	BuildTris ();
-
-#else //conditional regeneration
-
-	if (gl_alwaysmesh.value) // build it from scratch, and don't bother saving it to disk
-	{
-		Con_DPrintf ("meshing %s...\n",m->name);
-		BuildTris ();
-	}
-	else // check disk cache, and rebuild it and save to disk if necessary
-	{
-
-		//create directories
-		sprintf (gldir, "%s/glquake", com_gamedir);
-		Sys_mkdir (com_gamedir);
-		Sys_mkdir (gldir);
-
-		//
-		// look for a cached version
-		//
-		strcpy (cache, "glquake/");
-		COM_StripExtension (m->name+strlen("progs/"), cache+strlen("glquake/"));
-		strcat (cache, ".ms2");
-
-		COM_FOpenFile (cache, &f);
-		if (f)
-		{
-			fread (&numcommands, 4, 1, f);
-			fread (&numorder, 4, 1, f);
-			fread (&commands, numcommands * sizeof(commands[0]), 1, f);
-			fread (&vertexorder, numorder * sizeof(vertexorder[0]), 1, f);
-			fclose (f);
-		}
-		else
-		{
-			//
-			// build it from scratch
-			//
-			Con_Printf ("meshing %s...\n",m->name);
-			BuildTris ();
-
-			//
-			// save out the cached version
-			//
-			sprintf (fullpath, "%s/%s", com_gamedir, cache);
-			f = fopen (fullpath, "wb");
-			if (f)
-			{
-				fwrite (&numcommands, 4, 1, f);
-				fwrite (&numorder, 4, 1, f);
-				fwrite (&commands, numcommands * sizeof(commands[0]), 1, f);
-				fwrite (&vertexorder, numorder * sizeof(vertexorder[0]), 1, f);
-				fclose (f);
-			}
-		}
-	}
-#endif
-//johnfitz
-
 
 	// save the data out
 
 	paliashdr->poseverts = numorder;
 
-	cmds = Hunk_Alloc (numcommands * 4);
+	cmds = (int *) Hunk_Alloc (numcommands * 4);
 	paliashdr->commands = (byte *)cmds - (byte *)paliashdr;
 
 	//johnfitz -- precompute texcoords for padded skins
@@ -404,7 +340,7 @@ void GL_MakeAliasModelDisplayLists (model_t *m, aliashdr_t *hdr)
 	}
 	//johnfitz
 
-	verts = Hunk_Alloc (paliashdr->numposes * paliashdr->poseverts * sizeof(trivertx_t));
+	verts = (trivertx_t *) Hunk_Alloc (paliashdr->numposes * paliashdr->poseverts * sizeof(trivertx_t));
 	paliashdr->posedata = (byte *)verts - (byte *)paliashdr;
 	for (i=0 ; i<paliashdr->numposes ; i++)
 		for (j=0 ; j<numorder ; j++)
