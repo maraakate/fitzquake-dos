@@ -184,7 +184,6 @@ void Key_Console (int key)
 {
 	extern	int con_vislines;
 	extern	char key_tabpartial[MAXCMDLINE];
-	char	*cmd;
 
 	switch (key)
 	{
@@ -235,7 +234,6 @@ void Key_Console (int key)
 			char	*line;
 			extern int con_current, con_linewidth;
 			extern char *con_text;
-			extern float scr_con_current;
 
 			for (i = con_current - con_totallines + 1 ; i <= con_current ; i++)
 			{

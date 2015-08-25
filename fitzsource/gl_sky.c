@@ -148,7 +148,6 @@ char	*suf[6] = {"rt", "bk", "lf", "ft", "up", "dn"};
 void Sky_LoadSkyBox (char *name)
 {
 	int		i, mark, width, height;
-	FILE	*f;
 	char	filename[MAX_OSPATH];
 	byte	*data;
 	qboolean nonefound = true;

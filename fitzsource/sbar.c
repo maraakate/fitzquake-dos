@@ -1159,10 +1159,9 @@ Sbar_MiniDeathmatchOverlay
 */
 void Sbar_MiniDeathmatchOverlay (void)
 {
-	int				i, k, l, top, bottom, x, y, f, numlines;
+	int				i, k, top, bottom, x, y, f, numlines;
 	char			num[12];
 	float			scale; //johnfitz
-	qpic_t			*pic;
 	scoreboard_t	*s;
 
 	scale = CLAMP (1.0, scr_sbarscale.value, (float)glwidth / 320.0); //johnfitz
@@ -1175,7 +1174,6 @@ void Sbar_MiniDeathmatchOverlay (void)
 	Sbar_SortFrags ();
 
 // draw the text
-	l = scoreboardlines;
 	numlines = (scr_viewsize.value >= 110) ? 3 : 6; //johnfitz
 
 	//find us

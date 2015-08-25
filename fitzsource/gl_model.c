@@ -1911,6 +1911,7 @@ void Mod_LoadBrushModel (model_t *mod, void *buffer)
 		bsp2 = 2;	//sanitised revision
 		break;
 	default:
+		bsp2 = false; /* FS: Avoid bogus compiler warning */
 		Sys_Error ("Mod_LoadBrushModel: %s has wrong version number (%i should be %i)", mod->name, mod->bspversion, BSPVERSION);
 		break;
 	}

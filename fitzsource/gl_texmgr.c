@@ -174,7 +174,6 @@ FIXME: this is getting called twice (becuase of the recursive Cvar_SetValue call
 */
 void TexMgr_Anisotropy_f (void)
 {
-	extern qboolean gl_anisotropy_able;
 	extern float gl_max_anisotropy;
 	gltexture_t	*glt;
 
@@ -560,7 +559,7 @@ must be called before any texture loading
 */
 void TexMgr_Init (void)
 {
-	int i, mark;
+	int i;
 	static byte notexture_data[16] = {159,91,83,255,0,0,0,255,0,0,0,255,159,91,83,255}; //black and pink checker
 	static byte nulltexture_data[16] = {127,191,255,255,0,0,0,255,0,0,0,255,127,191,255,255}; //black and blue checker
 	extern texture_t *r_notexture_mip, *r_notexture_mip2;
@@ -1142,7 +1141,7 @@ gltexture_t *TexMgr_LoadImage (model_t *owner, char *name, int width, int height
 	extern int lightmap_bytes;
 	unsigned short crc;
 	gltexture_t *glt;
-	int mark, bytes;
+	int mark;
 
 	if (isDedicated)
 		return NULL;
@@ -1150,15 +1149,17 @@ gltexture_t *TexMgr_LoadImage (model_t *owner, char *name, int width, int height
 	// cache check
 	switch (format)
 	{
-		case SRC_INDEXED:
-			crc = CRC_Block(data, width * height);
-			break;
-		case SRC_LIGHTMAP:
-			crc = CRC_Block(data, width * height * lightmap_bytes);
-			break;
-		case SRC_RGBA:
-			crc = CRC_Block(data, width * height * 4);
-			break;
+	case SRC_INDEXED:
+		crc = CRC_Block(data, width * height);
+		break;
+	case SRC_LIGHTMAP:
+		crc = CRC_Block(data, width * height * lightmap_bytes);
+		break;
+	case SRC_RGBA:
+		crc = CRC_Block(data, width * height * 4);
+		break;
+	default: /* not reachable but avoids compiler warnings */
+		crc = 0;
 	}
 	if ((flags & TEXPREF_OVERWRITE) && (glt = TexMgr_FindTexture (owner, name)))
 	{

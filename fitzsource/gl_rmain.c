@@ -456,7 +456,6 @@ R_DrawEntitiesOnList
 */
 void R_DrawEntitiesOnList (qboolean alphapass) //johnfitz -- added parameter
 {
-	extern cvar_t r_vfog; //johnfitz
 	int		i;
 
 	if (!r_drawentities.value)
@@ -786,6 +785,7 @@ void R_RenderView (void)
 	if (!cl.worldmodel)
 		Sys_Error ("R_RenderView: NULL worldmodel");
 
+	time1 = 0; /* avoid compiler warning */
 	if (r_speeds.value)
 	{
 		glFinish ();

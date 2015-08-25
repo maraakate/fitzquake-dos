@@ -828,7 +828,6 @@ void R_DrawParticles (void)
 	float			scale;
 	vec3_t			up, right, p_up, p_right, p_upright; //johnfitz -- p_ vectors
 	byte			color[4]; //johnfitz -- particle transparency
-	float			alpha; //johnfitz -- particle transparency
 	extern	cvar_t	r_particles; //johnfitz
 
 	if (!r_particles.value)

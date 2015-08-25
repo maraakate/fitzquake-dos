@@ -22,12 +22,12 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <sys/stat.h>
 #include <stdarg.h>
 #include <stdio.h>
-
 #include <dlfcn.h>
 
 #include "quakedef.h"
-
+#include "cfgfile.h"
 #include "vid_dos.h"
+
 #include "GL/fxmesa.h"
 #include <GL/dmesa.h>
 
@@ -125,13 +125,10 @@ void	VID_SetPalette (unsigned char *palette)
 	unsigned r,g,b;
 	unsigned v;
 	int     r1,g1,b1;
-	int		j,k,l,m;
+	int		k;
 	unsigned short i;
 	unsigned	*table;
-	FILE *f;
-	char s[255];
 	int dist, bestdist;
-	static qboolean palflag = false;
 
 //
 // 8 8 8 encoding
@@ -253,14 +250,10 @@ GL_BeginRendering
 */
 void GL_BeginRendering (int *x, int *y, int *width, int *height)
 {
-	extern cvar_t gl_clear;
-
 	*x = *y = 0;
 	*width = scr_width;
 	*height = scr_height;
-
 }
-
 
 void GL_EndRendering (void)
 {
@@ -317,13 +310,8 @@ static void Check_Gamma (unsigned char *pal)
 	unsigned char	palette[768];
 	int		i;
 
-	if ((i = COM_CheckParm("-gamma")) == 0) {
-		if ((gl_renderer && strstr(gl_renderer, "Voodoo")) ||
-			(gl_vendor && strstr(gl_vendor, "3Dfx")))
-			video_gamma = 1;
-		else
-			video_gamma = 0.7; // default to 0.7 on non-3dfx hardware
-	} else
+	video_gamma = vid_gamma.value;
+	if ((i = COM_CheckParm("-gamma")) > 0)
 		video_gamma = Q_atof(com_argv[i+1]);
 
 	for (i=0 ; i<768 ; i++)
@@ -346,6 +334,10 @@ void VID_Init(unsigned char *palette)
 	GLint attribs[32];
 	char	gldir[MAX_OSPATH];
 	int width = 640, height = 480;
+	char *read_vars[] = {
+		"vid_gamma",
+	};
+#define num_readvars	(int)(sizeof(read_vars) / sizeof(read_vars[0]))
 
 	Cvar_RegisterVariable (&vid_mode, NULL);
 	Cvar_RegisterVariable (&vid_redrawfull, NULL);
@@ -416,6 +408,11 @@ void VID_Init(unsigned char *palette)
 	vid.aspect = ((float)vid.height / (float)vid.width) *
 				(320.0 / 240.0);
 	vid.numpages = 2;
+
+	// perform an early read of config.cfg -- sezero
+	CFG_ReadCvars (read_vars, num_readvars);
+	// check for command line overrides -- sezero
+	CFG_ReadCvarOverrides (read_vars, num_readvars);
 
 	GL_Init();
 

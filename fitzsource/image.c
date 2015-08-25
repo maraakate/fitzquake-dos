@@ -221,6 +221,8 @@ byte *Image_LoadTGA (FILE *fin, int *width, int *height)
 	else if (targa_header.image_type==10) // Runlength encoded RGB images
 	{
 		unsigned char red,green,blue,alphabyte,packetHeader,packetSize,j;
+		alphabyte = blue = green = red = 0;
+
 		for(row=rows-1; row>=0; row--)
 		{
 			//johnfitz -- fix for upside-down targas

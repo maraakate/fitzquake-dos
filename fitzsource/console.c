@@ -513,7 +513,9 @@ void Con_Printf (char *fmt, ...)
 {
 	va_list		argptr;
 	char		msg[MAXPRINTMSG];
+#if 0
 	static qboolean	inupdate;
+#endif
 
 	va_start (argptr,fmt);
 	vsprintf (msg,fmt,argptr);

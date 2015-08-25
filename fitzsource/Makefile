@@ -12,14 +12,14 @@ USE_OGG=yes
 # use tremor library for ogg/vorbis:
 USE_TREMOR=1
 # pci sound card support:
-USE_SNDPCI=0
+USE_SNDPCI=1
 # use SSE optimizations for P3 (could be dangerous)
 USE_SSE=0
 
 ifeq ($(PARANOID),1)
 CFLAGS = -g -Wall -Werror -O0 -fno-strict-aliasing -fomit-frame-pointer -I../3rdparty/include -I../3rdparty/include/glide3 -DGLQUAKE -DNDEBUG
 else
-CFLAGS = -g -Wall -O2 -Wno-unused-variable -Wno-unused-but-set-variable -fno-strict-aliasing -fomit-frame-pointer -I../3rdparty/include -I../3rdparty/include/glide3 -DGLQUAKE -DNDEBUG
+CFLAGS = -g -Wall -Werror -O2 -fno-strict-aliasing -fomit-frame-pointer -I../3rdparty/include -I../3rdparty/include/glide3 -DGLQUAKE -DNDEBUG
 endif
 
 ifeq ($(USE_SSE),1)

@@ -94,7 +94,9 @@ void GL_DrawAliasFrame (aliashdr_t *paliashdr, lerpdata_t lerpdata)
 	{
 		lerping = false;
 		verts1  = (trivertx_t *)((byte *)paliashdr + paliashdr->posedata);
+		verts2  = verts1; // avoid bogus compiler warning
 		verts1 += lerpdata.pose1 * paliashdr->poseverts;
+		blend = iblend = 0; // avoid bogus compiler warning
 	}
 
 	commands = (int *)((byte *)paliashdr + paliashdr->commands);
@@ -383,7 +385,6 @@ R_DrawAliasModel -- johnfitz -- almost completely rewritten
 void R_DrawAliasModel (entity_t *e)
 {
 	aliashdr_t	*paliashdr;
-	vec3_t		mins, maxs;
 	int			i, anim;
 	gltexture_t	*tx, *fb;
 	lerpdata_t	lerpdata;
@@ -657,7 +658,6 @@ void GL_DrawAliasShadow (entity_t *e)
 								0,				0,				SHADOW_HEIGHT,	1};
 	float		lheight;
 	aliashdr_t	*paliashdr;
-	vec3_t		mins, maxs;
 	lerpdata_t	lerpdata;
 
 	if (R_CullModelForEntity(e))
@@ -711,7 +711,6 @@ R_DrawAliasModel_ShowTris -- johnfitz
 void R_DrawAliasModel_ShowTris (entity_t *e)
 {
 	aliashdr_t	*paliashdr;
-	vec3_t		mins, maxs;
 	lerpdata_t	lerpdata;
 
 	if (R_CullModelForEntity(e))
