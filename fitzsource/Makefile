@@ -85,81 +85,80 @@ endif
 SYSOBJ_NET := $(DOSTCP)
 
 # not too sophisticated dependency
-OBJS= \
-$(O)/cd_audio.o \
-$(O)/host.o     \
-$(O)/chase.o    \
-$(O)/host_cmd.o \
-$(O)/sbar.o     \
-$(O)/cl_demo.o  \
-$(O)/keys.o     \
-$(O)/cl_input.o \
-$(O)/mathlib.o  \
-$(O)/sv_main.o  \
-$(O)/cl_main.o  \
-$(O)/menu.o     \
-$(O)/sv_move.o  \
-$(O)/cl_parse.o \
-$(O)/sv_phys.o  \
-$(O)/cl_tent.o  \
-$(O)/sv_user.o  \
-$(O)/cmd.o      \
-$(O)/view.o     \
-$(O)/common.o   \
-$(O)/wad.o      \
-$(O)/console.o  \
-$(O)/pr_cmds.o  \
-$(O)/zone.o     \
-$(O)/crc.o      \
-$(O)/pr_edict.o \
-$(O)/cvar.o     \
-$(O)/pr_exec.o  \
-$(O)/net_main.o \
-$(O)/net_dgrm.o \
-$(O)/net_loop.o \
-$(O)/net_dos.o  \
-$(O)/net_ser.o  \
-$(O)/net_ipx.o  \
-$(DOSTCP)       \
-$(O)/snd_dos.o  \
-$(O)/snd_dma.o  \
-$(O)/snd_gus.o  \
-$(O)/snd_pci.o  \
-$(O)/snd_sb.o  \
-$(O)/snd_mix.o  \
-$(O)/snd_mixa.o  \
-$(O)/snd_mem.o  \
-$(O)/sys_find.o  \
-$(O)/snd_strm.o  \
-$(O)/snd_wavstream.o  \
-$(O)/in_dos.o   \
-$(O)/sys_dosa.o \
-$(O)/dos_v2.o   \
-$(O)/image.o \
-$(O)/r_alias.o \
-$(O)/r_brush.o \
-$(O)/r_part.o \
-$(O)/r_sprite.o \
-$(O)/r_world.o \
-$(O)/world.o \
-$(O)/gl_draw.o \
-$(O)/gl_fog.o \
-$(O)/gl_mesh.o \
-$(O)/gl_model.o \
-$(O)/gl_refrag.o \
-$(O)/gl_rlight.o \
-$(O)/gl_rmain.o \
-$(O)/gl_rmisc.o \
-$(O)/gl_screen.o \
-$(O)/gl_sky.o \
-$(O)/gl_test.o \
-$(O)/gl_texmgr.o \
-$(O)/gl_viddos.o \
-$(O)/gl_warp.o \
-$(O)/cfgfile.o \
-$(O)/dxe.o \
-$(O)/sys_dos.o
-#$(O)/dosasm.o
+OBJS= $(DOSTCP)       \
+	$(O)/cd_audio.o \
+	$(O)/cfgfile.o \
+	$(O)/chase.o    \
+	$(O)/cl_demo.o  \
+	$(O)/cl_input.o \
+	$(O)/cl_main.o  \
+	$(O)/cl_parse.o \
+	$(O)/cl_tent.o  \
+	$(O)/cmd.o      \
+	$(O)/common.o   \
+	$(O)/console.o  \
+	$(O)/crc.o      \
+	$(O)/cvar.o     \
+	$(O)/dos_v2.o   \
+	$(O)/dxe.o \
+	$(O)/gl_draw.o \
+	$(O)/gl_fog.o \
+	$(O)/gl_mesh.o \
+	$(O)/gl_model.o \
+	$(O)/gl_refrag.o \
+	$(O)/gl_rlight.o \
+	$(O)/gl_rmain.o \
+	$(O)/gl_rmisc.o \
+	$(O)/gl_screen.o \
+	$(O)/gl_sky.o \
+	$(O)/gl_test.o \
+	$(O)/gl_texmgr.o \
+	$(O)/gl_viddos.o \
+	$(O)/gl_warp.o \
+	$(O)/host.o     \
+	$(O)/host_cmd.o \
+	$(O)/image.o \
+	$(O)/in_dos.o   \
+	$(O)/keys.o     \
+	$(O)/mathlib.o  \
+	$(O)/menu.o     \
+	$(O)/net_dgrm.o \
+	$(O)/net_dos.o  \
+	$(O)/net_ipx.o  \
+	$(O)/net_loop.o \
+	$(O)/net_main.o \
+	$(O)/net_ser.o  \
+	$(O)/pr_cmds.o  \
+	$(O)/pr_edict.o \
+	$(O)/pr_exec.o  \
+	$(O)/r_alias.o \
+	$(O)/r_brush.o \
+	$(O)/r_part.o \
+	$(O)/r_sprite.o \
+	$(O)/r_world.o \
+	$(O)/sbar.o     \
+	$(O)/snd_dma.o  \
+	$(O)/snd_dos.o  \
+	$(O)/snd_gus.o  \
+	$(O)/snd_mem.o  \
+	$(O)/snd_mix.o  \
+	$(O)/snd_mixa.o  \
+	$(O)/snd_pci.o  \
+	$(O)/snd_sb.o  \
+	$(O)/snd_strm.o  \
+	$(O)/snd_wavstream.o  \
+	$(O)/sv_main.o  \
+	$(O)/sv_move.o  \
+	$(O)/sv_phys.o  \
+	$(O)/sv_user.o  \
+	$(O)/sys_dos.o \
+	$(O)/sys_dosa.o \
+	$(O)/sys_find.o  \
+	$(O)/view.o     \
+	$(O)/wad.o      \
+	$(O)/world.o \
+	$(O)/zone.o
+
 
 all: qdfitz.exe
 
