@@ -1,8 +1,8 @@
 /*
  * Mesa 3-D graphics library
- * Version:  5.0
+ * Version:  6.1
  * 
- * Copyright (C) 1999-2002  Brian Paul   All Rights Reserved.
+ * Copyright (C) 1999-2004  Brian Paul   All Rights Reserved.
  * 
  * Permission is hereby granted, free of charge, to any person obtaining a
  * copy of this software and associated documentation files (the "Software"),
@@ -23,10 +23,10 @@
  */
 
 /*
- * DOS/DJGPP device driver v1.3 for Mesa
+ * DOS/DJGPP device driver v1.6 for Mesa
  *
  *  Copyright (C) 2002 - Borca Daniel
- *  Email : dborca@yahoo.com
+ *  Email : dborca@users.sourceforge.net
  *  Web   : http://www.geocities.com/dborca
  */
 
@@ -34,8 +34,8 @@
 #ifndef DMESA_H_included
 #define DMESA_H_included
 
-#define DMESA_MAJOR_VERSION 5
-#define DMESA_MINOR_VERSION 0
+#define DMESA_MAJOR_VERSION 6
+#define DMESA_MINOR_VERSION 1
 
 /* Sample Usage:
  *
@@ -65,7 +65,7 @@ DMesaVisual DMesaCreateVisual (GLint width,        /* X res */
                                GLint refresh,      /* refresh rate: 0=default */
                                GLboolean dbFlag,   /* double-buffered */
                                GLboolean rgbFlag,  /* RGB mode */
-                               GLboolean alphaFlag,/* alpha buffer requested */
+                               GLint alphaSize,    /* requested bits/alpha */
                                GLint depthSize,    /* requested bits/depth */
                                GLint stencilSize,  /* requested bits/stencil */
                                GLint accumSize);   /* requested bits/accum */
@@ -107,6 +107,11 @@ DMesaBuffer DMesaCreateBuffer (DMesaVisual visual,
 void DMesaDestroyBuffer (DMesaBuffer b);
 
 /*
+ * Return a handle to the current buffer.
+ */
+DMesaBuffer DMesaGetCurrentBuffer (void);
+
+/*
  * Swap the front and back buffers for the given Buffer.
  * No action is taken if the buffer is not double buffered.
  */
@@ -125,19 +130,23 @@ GLboolean DMesaMakeCurrent (DMesaContext c, DMesaBuffer b);
 GLboolean DMesaMoveBuffer (GLint xpos, GLint ypos);
 GLboolean DMesaResizeBuffer (GLint width, GLint height);
 
-/* from MesaLib-6.2.x */
-void *DMesaGetProcAddress (const char *name);
-
 /*
  * Set palette index, using normalized values.
  */
 void DMesaSetCI (int ndx, GLfloat red, GLfloat green, GLfloat blue);
 
 /*
+ * DMesa functions
+ */
+void *DMesaGetProcAddress (const char *name);
+
+/*
  * DMesa state retrieval.
  */
 #define DMESA_GET_SCREEN_SIZE 0x0100
 #define DMESA_GET_DRIVER_CAPS 0x0200
+#define DMESA_GET_VIDEO_MODES 0x0300
+#define DMESA_GET_BUFFER_ADDR 0x0400
 
 #define DMESA_DRIVER_SWDB_BIT 0x1 /* software double-buffered */
 #define DMESA_DRIVER_LLWO_BIT 0x2 /* lower-left window origin */
