@@ -51,8 +51,6 @@ int num_shades=32;
 int	d_con_indirect = 0;
 
 cvar_t		vid_mode = {"vid_mode","5",false};
-cvar_t		vid_redrawfull = {"vid_redrawfull","0",false};
-cvar_t		vid_waitforrefresh = {"vid_waitforrefresh","0",true};
  
 cvar_t		vid_wait = {"vid_wait", "0", false};
 cvar_t		_vid_wait_override = {"_vid_wait_override", "0", false};
@@ -93,9 +91,6 @@ const char *gl_renderer;
 const char *gl_version;
 const char *gl_extensions;
 
-void (*qgl3DfxSetPaletteEXT) (GLuint *);
-void (*qglColorTableEXT) (int, int, int, int, int, const void *);
-
 static float video_gamma = 1.0;
 
 qboolean is8bit = false;
@@ -119,7 +114,6 @@ void VID_Shutdown(void)
 		DMesaDestroyContext(dc);
 	if (dv)
 		DMesaDestroyVisual(dv);
-//	fxMesaDestroyContext(dc);
 }
 
 void VID_ShiftPalette(unsigned char *p)
@@ -188,7 +182,6 @@ void *qwglGetProcAddress(char *symbol)
 
 void CheckMultiTextureExtensions(void) 
 {
-#if 0
 	if (COM_CheckParm("-nomtex"))
 		Con_Warning ("Mutitexture disabled at command line\n");
 	else
@@ -208,7 +201,6 @@ void CheckMultiTextureExtensions(void)
 				Con_Warning ("multitexture not supported (wglGetProcAddress failed)\n");
 		}
 	}
-#endif
 }
 
 /*
@@ -268,7 +260,7 @@ void GL_BeginRendering (int *x, int *y, int *width, int *height)
 void GL_EndRendering (void)
 {
 	glFlush();
-	fxMesaSwapBuffers();
+	DMesaSwapBuffers(db);
 }
 
 
@@ -313,6 +305,40 @@ qboolean VID_Is8bit(void)
 {
 	return is8bit;
 }
+void (APIENTRY * qglColorTableEXT)( GLenum target, GLenum internalformat, GLsizei width, GLenum format, GLenum type, const GLvoid *table );
+void VID_Init8bitPalette() 
+{
+#if 0
+/* FS: Either glColorTableEXT is broken in MESA with DOS or this code is wrong.
+ *     Completely black textures for anything that is used with GL_Upload8_EXT.
+ */
+	// Check for 8bit Extensions and initialize them.
+	int i;
+
+	if (COM_CheckParm("-no8bit"))
+		return;
+
+	if (strstr(gl_extensions, "GL_EXT_shared_texture_palette") &&
+		(qglColorTableEXT = (void *)DMesaGetProcAddress("glColorTableEXT")) != NULL)
+	{
+		char thePalette[256*3];
+		char *oldPalette, *newPalette;
+
+		Con_SafePrintf("... Using GL_EXT_shared_texture_palette\n");
+		glEnable( GL_SHARED_TEXTURE_PALETTE_EXT );
+		oldPalette = (char *) d_8to24table; //d_8to24table3dfx;
+		newPalette = thePalette;
+		for (i=0;i<256;i++) {
+			*newPalette++ = *oldPalette++;
+			*newPalette++ = *oldPalette++;
+			*newPalette++ = *oldPalette++;
+			oldPalette++;
+		}
+		qglColorTableEXT(GL_SHARED_TEXTURE_PALETTE_EXT, GL_RGB, 256, GL_RGB, GL_UNSIGNED_BYTE, (void *) thePalette);
+		is8bit = true;
+	}
+#endif
+}
 
 static void Check_Gamma (unsigned char *pal)
 {
@@ -341,7 +367,6 @@ static void Check_Gamma (unsigned char *pal)
 void VID_Init(unsigned char *palette)
 {
 	int i;
-//	GLint attribs[32];
 	char	gldir[MAX_OSPATH];
 	int width = 640, height = 480;
 	char *read_vars[] = {
@@ -350,8 +375,6 @@ void VID_Init(unsigned char *palette)
 #define num_readvars	(int)(sizeof(read_vars) / sizeof(read_vars[0]))
 
 	Cvar_RegisterVariable (&vid_mode, NULL);
-	Cvar_RegisterVariable (&vid_redrawfull, NULL);
-	Cvar_RegisterVariable (&vid_waitforrefresh, NULL);
 	Cvar_RegisterVariable (&gl_ztrick, NULL);
 
 	Cvar_RegisterVariable (&vid_wait, NULL);
@@ -365,24 +388,6 @@ void VID_Init(unsigned char *palette)
 	vid.fullbright = 256 - LittleLong (*((int *)vid.colormap + 2048));
 
 // interpret command-line params
-
-// set vid parameters
-
-/*
-	attribs[0] = FXMESA_DOUBLEBUFFER;
-#if 0
-	attribs[1] = FXMESA_DEPTH_SIZE;
-	attribs[2] = 16;
-	attribs[3] = FXMESA_NONE;
-#else
-	attribs[1] = FXMESA_ALPHA_SIZE;
-	attribs[2] = 1;
-	attribs[3] = FXMESA_DEPTH_SIZE;
-	attribs[4] = 2;
-	attribs[5] = FXMESA_NONE;
-#endif
-*/
-
 	if ((i = COM_CheckParm("-width")) != 0)
 		width = atoi(com_argv[i+1]);
 	if ((i = COM_CheckParm("-height")) != 0)
@@ -406,7 +411,7 @@ void VID_Init(unsigned char *palette)
 	if (vid.conheight < 200)
 		vid.conheight = 200;
 
-	dv = DMesaCreateVisual((GLint)width, (GLint)height, 16, 60, true, true, 24, 24, 0, 0);
+	dv = DMesaCreateVisual((GLint)width, (GLint)height, 16, 0, true, true, 2, 16, 0, 0);
 	if (!dv)
 		Sys_Error("Unable to create 3DFX visual.\n");
 	
@@ -414,13 +419,9 @@ void VID_Init(unsigned char *palette)
 	if (!dc)
 		Sys_Error("Unable to create 3DFX context.\n");
 
-//	fc = fxMesaCreateContext(0, findres(&width, &height), GR_REFRESH_75Hz, attribs);
-//	fc = fxMesaCreateBestContext(0, (GLint)width, (GLint)height, attribs); /* FS: This will allow us to use SST_SCREENREFRESH to set the refresh rate */
-
 	scr_width = width;
 	scr_height = height;
 
-//	fxMesaMakeCurrent(fc);
 	db = DMesaCreateBuffer(dv, 0,0,(GLint)width,(GLint)height);
 	if (!db)
 		Sys_Error("Unable to create 3DFX buffer.\n");
@@ -449,6 +450,9 @@ void VID_Init(unsigned char *palette)
 
 	Check_Gamma(palette);
 	VID_SetPalette(palette);
+
+	// Check for 3DFX Extensions and initialize them.
+	VID_Init8bitPalette();
 
 	Con_SafePrintf ("Video mode %dx%d initialized.\n", width, height);
 

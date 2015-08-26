@@ -561,7 +561,7 @@ void Sys_Error (char *error, ...)
 	__djgpp_nearptr_disable(); /* FS: Everyone else is a master DOS DPMI programmer.  Pretty sure CWSDPMI is already taking care of this... */
 
 	// Sys_AtExit is called by exit to shutdown the system
-	exit(0);
+	exit(1);
 } 
 
      
