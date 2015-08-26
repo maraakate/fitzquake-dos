@@ -188,6 +188,7 @@ void *qwglGetProcAddress(char *symbol)
 
 void CheckMultiTextureExtensions(void) 
 {
+#if 0
 	if (COM_CheckParm("-nomtex"))
 		Con_Warning ("Mutitexture disabled at command line\n");
 	else
@@ -207,6 +208,7 @@ void CheckMultiTextureExtensions(void)
 				Con_Warning ("multitexture not supported (wglGetProcAddress failed)\n");
 		}
 	}
+#endif
 }
 
 /*
@@ -404,7 +406,7 @@ void VID_Init(unsigned char *palette)
 	if (vid.conheight < 200)
 		vid.conheight = 200;
 
-	dv = DMesaCreateVisual((GLint)width, (GLint)height, 16, 60, true, true, 4, 32, 0, 0);
+	dv = DMesaCreateVisual((GLint)width, (GLint)height, 16, 60, true, true, 24, 24, 0, 0);
 	if (!dv)
 		Sys_Error("Unable to create 3DFX visual.\n");
 	
@@ -450,9 +452,9 @@ void VID_Init(unsigned char *palette)
 
 	Con_SafePrintf ("Video mode %dx%d initialized.\n", width, height);
 
-	vid.recalc_refdef = 0;				// force a surface cache flush
+	vid.recalc_refdef = 1;				// force a surface cache flush
 }
-int			gl_stencilbits; //johnfitz
+int			gl_stencilbits = 0; //johnfitz
 
 void VID_SyncCvars (void)
 {
