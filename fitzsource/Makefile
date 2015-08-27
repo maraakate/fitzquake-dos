@@ -28,7 +28,7 @@ else
 CFLAGS += -mtune=pentium
 endif
 
-LIBS   = -L../3rdparty/lib -lgl -lglid3
+LIBS   = -L../3rdparty/lib -lgl
 
 ifeq ($(USE_SNDPCI),1)
 CFLAGS+= -DUSE_SNDPCI

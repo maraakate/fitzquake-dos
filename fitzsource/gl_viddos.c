@@ -109,11 +109,20 @@ void D_EndDirectRect (int x, int y, int width, int height)
 void VID_Shutdown(void)
 {
 	if (db)
+	{
 		DMesaDestroyBuffer(db);
+		db = NULL;
+	}
 	if (dc)
+	{
 		DMesaDestroyContext(dc);
+		dc = NULL;
+	}
 	if (dv)
+	{
 		DMesaDestroyVisual(dv);
+		dv = NULL;
+	}
 }
 
 void VID_ShiftPalette(unsigned char *p)
