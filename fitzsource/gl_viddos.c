@@ -32,10 +32,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <GL/dmesa.h>
 #include "GL/fxmesa.h"
 
-#define WARP_WIDTH              320
-#define WARP_HEIGHT             200
+#define WARP_WIDTH	320
+#define WARP_HEIGHT	200
 
-//static fxMesaContext fc = NULL;
 static DMesaVisual dv;
 static DMesaContext dc;
 static DMesaBuffer db;
@@ -68,17 +67,9 @@ qboolean gl_anisotropy_able = false; //johnfitz
 float gl_max_anisotropy; //johnfitz
 
 
-
 int scr_width, scr_height;
 
 /*-----------------------------------------------------------------------*/
-
-//int		texture_mode = GL_NEAREST;
-//int		texture_mode = GL_NEAREST_MIPMAP_NEAREST;
-//int		texture_mode = GL_NEAREST_MIPMAP_LINEAR;
-int		texture_mode = GL_LINEAR;
-//int		texture_mode = GL_LINEAR_MIPMAP_NEAREST;
-//int		texture_mode = GL_LINEAR_MIPMAP_LINEAR;
 
 int		texture_extension_number = 1;
 
@@ -96,6 +87,8 @@ static float video_gamma = 1.0;
 qboolean is8bit = false;
 qboolean isPermedia = false;
 qboolean gl_mtexable = false;
+
+static char currentVideoModeDesc[256];
 
 /*-----------------------------------------------------------------------*/
 void D_BeginDirectRect (int x, int y, byte *pbitmap, int width, int height)
@@ -135,7 +128,7 @@ void	VID_SetPalette (unsigned char *palette)
 	byte	*pal;
 	unsigned r,g,b;
 	unsigned v;
-	int     r1,g1,b1;
+	int		r1,g1,b1;
 	int		k;
 	unsigned short i;
 	unsigned	*table;
@@ -214,6 +207,35 @@ void CheckMultiTextureExtensions(void)
 
 /*
 ===============
+GL_SetupState -- johnfitz
+
+does all the stuff from GL_Init that needs to be done every time a new GL render context is created
+GL_Init will still do the stuff that only needs to be done once
+===============
+*/
+void GL_SetupState (void)
+{
+	glClearColor (0.15,0.15,0.15,0); //johnfitz -- originally 1,0,0,0
+	glCullFace(GL_BACK); //johnfitz -- glquake used CCW with backwards culling -- let's do it right
+	glFrontFace(GL_CW); //johnfitz -- glquake used CCW with backwards culling -- let's do it right
+	glEnable(GL_TEXTURE_2D);
+	glEnable(GL_ALPHA_TEST);
+	glAlphaFunc(GL_GREATER, 0.666);
+	glPolygonMode (GL_FRONT_AND_BACK, GL_FILL);
+	glShadeModel (GL_FLAT);
+	glHint (GL_PERSPECTIVE_CORRECTION_HINT, GL_NICEST); //johnfitz
+	glBlendFunc (GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE);
+	glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+	glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+	glDepthRange (0, 1); //johnfitz -- moved here becuase gl_ztrick is gone.
+	glDepthFunc (GL_LEQUAL); //johnfitz -- moved here becuase gl_ztrick is gone.
+}
+
+/*
+===============
 GL_Init
 ===============
 */
@@ -233,24 +255,7 @@ void GL_Init (void)
 
 	CheckMultiTextureExtensions ();
 
-	glClearColor (1,0,0,0);
-	glCullFace(GL_FRONT);
-	glEnable(GL_TEXTURE_2D);
-
-	glEnable(GL_ALPHA_TEST);
-	glAlphaFunc(GL_GREATER, 0.666);
-
-	glPolygonMode (GL_FRONT_AND_BACK, GL_FILL);
-	glShadeModel (GL_FLAT);
-
-	glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-	glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-	glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-	glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-
-	glBlendFunc (GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
-	glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE);
+	GL_SetupState(); // johnfitz
 }
 
 /*
@@ -304,7 +309,7 @@ int findres(int *width, int *height)
 			*height = resolutions[i][1];
 			return resolutions[i][2];
 		}
-        
+
 	*width = 640;
 	*height = 480;
 	return GR_RESOLUTION_640x480;
@@ -318,8 +323,8 @@ void (APIENTRY * qglColorTableEXT)( GLenum target, GLenum internalformat, GLsize
 void VID_Init8bitPalette() 
 {
 #if 0
-/* FS: Either glColorTableEXT is broken in MESA with DOS or this code is wrong.
- *     Completely black textures for anything that is used with GL_Upload8_EXT.
+/* FS: This now works in Mesa 5.1 but it looks rather silly from far distances.
+ *     So, bye.  Here for historical purposes.
  */
 	// Check for 8bit Extensions and initialize them.
 	int i;
@@ -376,6 +381,7 @@ static void Check_Gamma (unsigned char *pal)
 void VID_Init(unsigned char *palette)
 {
 	int i;
+	static int bpp = 16;
 	char	gldir[MAX_OSPATH];
 	int width = 640, height = 480;
 	char *read_vars[] = {
@@ -407,6 +413,13 @@ void VID_Init(unsigned char *palette)
 	else
 		vid.conwidth = 640;
 
+	if ((i = COM_CheckParm("-bpp")) != 0) /* FS: Force BPP */
+	{
+		int x = Q_atoi(com_argv[i+1]);
+		if ((x == 15) || (x == 32))
+			bpp = x;
+	}
+
 	vid.conwidth &= 0xfff8; // make it a multiple of eight
 
 	if (vid.conwidth < 320)
@@ -420,7 +433,10 @@ void VID_Init(unsigned char *palette)
 	if (vid.conheight < 200)
 		vid.conheight = 200;
 
-	dv = DMesaCreateVisual((GLint)width, (GLint)height, 16, 0, true, true, 2, 16, 0, 0);
+	/* don't let fxMesa cheat multitexturing */
+	putenv("FX_DONT_FAKE_MULTITEX=1");
+
+	dv = DMesaCreateVisual((GLint)width, (GLint)height, bpp, 0, true, true, 2, 16, 0, 0);
 	if (!dv)
 		Sys_Error("Unable to create 3DFX visual.\n");
 	
@@ -463,7 +479,8 @@ void VID_Init(unsigned char *palette)
 	// Check for 3DFX Extensions and initialize them.
 	VID_Init8bitPalette();
 
-	Con_SafePrintf ("Video mode %dx%d initialized.\n", width, height);
+	Com_sprintf(currentVideoModeDesc, sizeof(currentVideoModeDesc), "%dx%dx%d", width, height, bpp);
+	Con_SafePrintf ("Video mode %s initialized.\n", currentVideoModeDesc);
 
 	vid.recalc_refdef = 1;				// force a surface cache flush
 }
