@@ -23,14 +23,10 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <stdarg.h>
 #include <stdio.h>
 
-#include <dlfcn.h>
-
 #include "quakedef.h"
 #include "cfgfile.h"
 
-#include "vid_dos.h"
 #include <GL/dmesa.h>
-#include "GL/fxmesa.h"
 
 #define WARP_WIDTH	320
 #define WARP_HEIGHT	200
@@ -39,7 +35,24 @@ static DMesaVisual dv;
 static DMesaContext dc;
 static DMesaBuffer db;
 
-#define stringify(m) { #m, m }
+// Gamma stuff
+#define	USE_GAMMA_RAMPS			0
+#define GAMMA_MAX	3.0
+
+/* 3dfx gamma hacks: stuff are in fx_gamma.c
+ * Note: gamma ramps crashes voodoo graphics */
+#define	USE_3DFX_RAMPS			0
+#if defined(USE_3DFXGAMMA)
+#include "fx_gamma.h"
+#endif
+
+#if (USE_GAMMA_RAMPS) || (defined(USE_3DFXGAMMA) && (USE_3DFX_RAMPS))
+static unsigned short	orig_ramps[3][256];
+#endif
+
+static qboolean	fx_gamma   = false;	// 3dfx-specific gamma control
+static qboolean	gammaworks = false;	// whether hw-gamma works
+static qboolean is_3dfx = false;
 
 unsigned short	d_8to16table[256];
 unsigned	d_8to24table[256];
@@ -53,7 +66,7 @@ cvar_t		vid_mode = {"vid_mode","5",false};
  
 cvar_t		vid_wait = {"vid_wait", "0", false};
 cvar_t		_vid_wait_override = {"_vid_wait_override", "0", false};
-cvar_t		vid_gamma = {"vid_gamma", "1.0",  true};
+cvar_t		vid_gamma = {"gamma", "1.0",  true};
 cvar_t		vid_bpp = {"vid_gamma", "16",  true};
 
 char	*framebuffer_ptr;
@@ -67,7 +80,7 @@ qboolean gl_anisotropy_able = false; //johnfitz
 float gl_max_anisotropy; //johnfitz
 
 
-int scr_width, scr_height;
+static int scr_width, scr_height;
 
 /*-----------------------------------------------------------------------*/
 
@@ -88,7 +101,16 @@ qboolean is8bit = false;
 qboolean isPermedia = false;
 qboolean gl_mtexable = false;
 
+/* FS: TODO: make a real video table */
 static char currentVideoModeDesc[256];
+
+/* FS: Fine control over the DMesa Context parameters.  Mostly for debugging and experimentation, but maybe someone has a reason to play with it. */
+static int bpp = 16;
+static int alphaBufferSize = 2;
+static int depthBufferSize = 16;
+
+void VID_MenuDraw (void);
+void VID_MenuKey (int key);
 
 /*-----------------------------------------------------------------------*/
 void D_BeginDirectRect (int x, int y, byte *pbitmap, int width, int height)
@@ -99,28 +121,112 @@ void D_EndDirectRect (int x, int y, int width, int height)
 {
 }
 
-void VID_Shutdown(void)
+/* FS: Moved here */
+static void VID_CreateDMesaContext(int width, int height, int bpp)
 {
-	if (db)
-	{
-		DMesaDestroyBuffer(db);
-		db = NULL;
-	}
-	if (dc)
-	{
-		DMesaDestroyContext(dc);
-		dc = NULL;
-	}
-	if (dv)
-	{
-		DMesaDestroyVisual(dv);
-		dv = NULL;
-	}
+	dv = DMesaCreateVisual((GLint)width, (GLint)height, bpp, 0, true, true, alphaBufferSize, depthBufferSize, 0, 0);
+	if (!dv)
+		Sys_Error("Unable to create 3DFX visual.\n");
+
+	dc = DMesaCreateContext(dv, NULL);
+	if (!dc)
+		Sys_Error("Unable to create 3DFX context.\n");
+
+	scr_width = width;
+	scr_height = height;
+
+	db = DMesaCreateBuffer(dv, 0,0,(GLint)width,(GLint)height);
+	if (!db)
+		Sys_Error("Unable to create 3DFX buffer.\n");
+	DMesaMakeCurrent(dc, db);
 }
 
-void VID_ShiftPalette(unsigned char *p)
+#if !defined(USE_3DFXGAMMA)
+static inline int Init_3dfxGammaCtrl (void)		{ return 0; }
+static inline void Shutdown_3dfxGamma (void)		{ }
+static inline int do3dfxGammaCtrl (float value)			{ return 0; }
+static inline int glGetDeviceGammaRamp3DFX (void *arrays)	{ return 0; }
+static inline int glSetDeviceGammaRamp3DFX (void *arrays)	{ return 0; }
+static inline qboolean VID_Check3dfxGamma (void)	{ return false; }
+#else
+static qboolean VID_Check3dfxGamma (void)
 {
-//	VID_SetPalette(p);
+	int		ret;
+
+#if USE_3DFX_RAMPS /* not recommended for Voodoo1, currently crashes */
+	ret = glGetDeviceGammaRamp3DFX(orig_ramps);
+	if (ret != 0)
+	{
+		Con_SafePrintf ("Using 3dfx glide3 specific gamma ramps\n");
+		return true;
+	}
+#else
+	ret = Init_3dfxGammaCtrl();
+	if (ret > 0)
+	{
+		Con_SafePrintf ("Using 3dfx glide%d gamma controls\n", ret);
+		return true;
+	}
+#endif
+	return false;
+}
+#endif	/* USE_3DFXGAMMA */
+
+static void VID_InitGamma (void)
+{
+	gammaworks = fx_gamma = false;
+	/* we don't have WGL_3DFX_gamma_control or an equivalent in dos. */
+	/* Here is an evil hack abusing the exposed Glide symbols: */
+	if (is_3dfx)
+		fx_gamma = VID_Check3dfxGamma();
+
+	if (!gammaworks && !fx_gamma)
+		Con_SafePrintf("gamma adjustment not available\n");
+}
+
+static void VID_ShutdownGamma (void)
+{
+#if USE_3DFX_RAMPS
+	if (fx_gamma) glSetDeviceGammaRamp3DFX(orig_ramps);
+#else
+/*	if (fx_gamma) do3dfxGammaCtrl(1);*/
+#endif
+	Shutdown_3dfxGamma();
+}
+
+static void VID_SetGamma (void)
+{
+#if (!USE_GAMMA_RAMPS) || (!USE_3DFX_RAMPS)
+	float	value = (vid_gamma.value > (1.0 / GAMMA_MAX)) ?
+			(1.0 / vid_gamma.value) : GAMMA_MAX;
+#endif
+#if USE_3DFX_RAMPS
+	if (fx_gamma) glSetDeviceGammaRamp3DFX(ramps);
+#else
+	if (fx_gamma) do3dfxGammaCtrl(value);
+#endif
+}
+
+/*
+================
+VID_Gamma_f -- callback when the cvar changes
+================
+*/
+void VID_Gamma_f (void)
+{
+	static float oldgamma;
+
+	if (vid_gamma.value == oldgamma)
+		return;
+
+	oldgamma = vid_gamma.value;
+
+	VID_SetGamma();
+}
+
+void VID_ShiftPalette (unsigned char *palette)
+{
+	VID_SetGamma();
 }
 
 void	VID_SetPalette (unsigned char *palette)
@@ -184,9 +290,8 @@ void *qwglGetProcAddress(char *symbol)
 
 void CheckMultiTextureExtensions(void) 
 {
-	if (COM_CheckParm("-nomtex"))
-		Con_Warning ("Mutitexture disabled at command line\n");
-	else
+	/* FS: Slow as shit if under 1280x1024, so explicitly require it to be set. */
+	if (COM_CheckParm("-mtex"))
 	{
 		if (strstr(gl_extensions, "GL_ARB_multitexture"))
 		{
@@ -200,8 +305,10 @@ void CheckMultiTextureExtensions(void)
 				gl_mtexable = true;
 			}
 			else
-				Con_Warning ("multitexture not supported (wglGetProcAddress failed)\n");
+				Con_Warning ("multitexture not supported (DMesaGetProcAddress failed)\n");
 		}
+		else
+			Con_Warning ("multitexture not supported (extension not found)\n");
 	}
 }
 
@@ -219,8 +326,10 @@ void GL_SetupState (void)
 	glCullFace(GL_BACK); //johnfitz -- glquake used CCW with backwards culling -- let's do it right
 	glFrontFace(GL_CW); //johnfitz -- glquake used CCW with backwards culling -- let's do it right
 	glEnable(GL_TEXTURE_2D);
+
 	glEnable(GL_ALPHA_TEST);
 	glAlphaFunc(GL_GREATER, 0.666);
+
 	glPolygonMode (GL_FRONT_AND_BACK, GL_FILL);
 	glShadeModel (GL_FLAT);
 	glHint (GL_PERSPECTIVE_CORRECTION_HINT, GL_NICEST); //johnfitz
@@ -251,7 +360,19 @@ void GL_Init (void)
 	gl_extensions = (const char *)glGetString (GL_EXTENSIONS);
 	Con_Printf ("GL_EXTENSIONS: %s\n", gl_extensions);
 
-//	Con_Printf ("%s %s\n", gl_renderer, gl_version);
+	is_3dfx = false;
+	if (!Q_strncasecmp((char *)gl_renderer, "3dfx", 4)	  ||
+	    !Q_strncasecmp((char *)gl_renderer, "SAGE Glide", 10) ||
+	    !Q_strncasecmp((char *)gl_renderer, "Glide ", 6)	  || /* possible with Mesa 3.x/4.x/5.0.x */
+	    !Q_strncasecmp((char *)gl_renderer, "Mesa Glide", 10))
+	{
+	// This should hopefully detect Voodoo1 and Voodoo2
+	// hardware and possibly Voodoo Rush.
+	// Voodoo Banshee, Voodoo3 and later are hw-accelerated
+	// by DRI in XFree86-4.x and should be: is_3dfx = false.
+		Con_SafePrintf("3dfx Voodoo found\n");
+		is_3dfx = true;
+	}
 
 	CheckMultiTextureExtensions ();
 
@@ -275,44 +396,6 @@ void GL_EndRendering (void)
 {
 	glFlush();
 	DMesaSwapBuffers(db);
-}
-
-
-#define NUM_RESOLUTIONS 16
-
-static int resolutions[NUM_RESOLUTIONS][3]={ 
-	{320,200,  GR_RESOLUTION_320x200},
-	{320,240,  GR_RESOLUTION_320x240},
-	{400,256,  GR_RESOLUTION_400x256},
-	{400,300,  GR_RESOLUTION_400x300},
-	{512,384,  GR_RESOLUTION_512x384},
-	{640,200,  GR_RESOLUTION_640x200},
-	{640,350,  GR_RESOLUTION_640x350},
-	{640,400,  GR_RESOLUTION_640x400},
-	{640,480,  GR_RESOLUTION_640x480},
-	{800,600,  GR_RESOLUTION_800x600},
-	{960,720,  GR_RESOLUTION_960x720},
-	{856,480,  GR_RESOLUTION_856x480},
-	{512,256,  GR_RESOLUTION_512x256},
-	{1024,768, GR_RESOLUTION_1024x768},
-	{1280,1024,GR_RESOLUTION_1280x1024},
-	{1600,1200,GR_RESOLUTION_1600x1200}
-};
-
-int findres(int *width, int *height)
-{
-	int i;
-
-	for(i=0;i<NUM_RESOLUTIONS;i++)
-		if((*width<=resolutions[i][0]) && (*height<=resolutions[i][1])) {
-			*width = resolutions[i][0];
-			*height = resolutions[i][1];
-			return resolutions[i][2];
-		}
-
-	*width = 640;
-	*height = 480;
-	return GR_RESOLUTION_640x480;
 }
 
 qboolean VID_Is8bit(void)
@@ -381,11 +464,10 @@ static void Check_Gamma (unsigned char *pal)
 void VID_Init(unsigned char *palette)
 {
 	int i;
-	static int bpp = 16;
 	char	gldir[MAX_OSPATH];
 	int width = 640, height = 480;
 	char *read_vars[] = {
-		"vid_gamma",
+		"gamma",
 	};
 #define num_readvars	(int)(sizeof(read_vars) / sizeof(read_vars[0]))
 
@@ -394,7 +476,7 @@ void VID_Init(unsigned char *palette)
 
 	Cvar_RegisterVariable (&vid_wait, NULL);
 	Cvar_RegisterVariable (&_vid_wait_override, NULL);
-	Cvar_RegisterVariable (&vid_gamma, NULL);
+	Cvar_RegisterVariable (&vid_gamma, VID_Gamma_f);
 	Cvar_RegisterVariable (&vid_bpp, NULL);
 
 	vid.maxwarpwidth = WARP_WIDTH;
@@ -419,6 +501,24 @@ void VID_Init(unsigned char *palette)
 		if ((x == 15) || (x == 32))
 			bpp = x;
 	}
+	if ((i = COM_CheckParm("-alphasize")) != 0) /* FS: Force alpha buffer size */
+	{
+		int x = Q_atoi(com_argv[i+1]);
+		if(x)
+		{
+			Con_SafePrintf("\x02Warning: Alpha buffer size %i.  Default %i.\n", x, alphaBufferSize);
+			alphaBufferSize = x;
+		}
+	}
+	if ((i = COM_CheckParm("-depthsize")) != 0) /* FS: Force depth buffer size */
+	{
+		int x = Q_atoi(com_argv[i+1]);
+		if(x)
+		{
+			Con_SafePrintf("\x02Warning: Depth buffer size %i.  Default %i.\n", x, depthBufferSize);
+			depthBufferSize = x;
+		}
+	}
 
 	vid.conwidth &= 0xfff8; // make it a multiple of eight
 
@@ -436,21 +536,7 @@ void VID_Init(unsigned char *palette)
 	/* don't let fxMesa cheat multitexturing */
 	putenv("FX_DONT_FAKE_MULTITEX=1");
 
-	dv = DMesaCreateVisual((GLint)width, (GLint)height, bpp, 0, true, true, 2, 16, 0, 0);
-	if (!dv)
-		Sys_Error("Unable to create 3DFX visual.\n");
-	
-	dc = DMesaCreateContext(dv, NULL);
-	if (!dc)
-		Sys_Error("Unable to create 3DFX context.\n");
-
-	scr_width = width;
-	scr_height = height;
-
-	db = DMesaCreateBuffer(dv, 0,0,(GLint)width,(GLint)height);
-	if (!db)
-		Sys_Error("Unable to create 3DFX buffer.\n");
-	DMesaMakeCurrent(dc, db);
+	VID_CreateDMesaContext(width, height, bpp); /* FS: Setup DMesa contexts */
 
 	if (vid.conheight > height)
 		vid.conheight = height;
@@ -473,17 +559,168 @@ void VID_Init(unsigned char *palette)
 	sprintf (gldir, "%s/glquake", com_gamedir);
 	Sys_mkdir (gldir);
 
+	VID_InitGamma();
 	Check_Gamma(palette);
 	VID_SetPalette(palette);
 
 	// Check for 3DFX Extensions and initialize them.
 	VID_Init8bitPalette();
 
+	vid_menudrawfn = VID_MenuDraw;
+	vid_menukeyfn = VID_MenuKey;
+
 	Com_sprintf(currentVideoModeDesc, sizeof(currentVideoModeDesc), "%dx%dx%d", width, height, bpp);
 	Con_SafePrintf ("Video mode %s initialized.\n", currentVideoModeDesc);
 
 	vid.recalc_refdef = 1;				// force a surface cache flush
 }
+
+void VID_Shutdown(void)
+{
+	VID_ShutdownGamma();
+	if (db)
+	{
+		DMesaDestroyBuffer(db);
+		db = NULL;
+	}
+	if (dc)
+	{
+		DMesaDestroyContext(dc);
+		dc = NULL;
+	}
+	if (dv)
+	{
+		DMesaDestroyVisual(dv);
+		dv = NULL;
+	}
+}
+
+
+//========================================================
+// Video menu stuff
+//========================================================
+
+/* FS: TODO: Grab the GR_RESOLUTION list from earlier to show common resolutions */
+extern void M_Menu_Options_f (void);
+extern void M_Print (int cx, int cy, char *str);
+extern void M_PrintWhite (int cx, int cy, char *str);
+extern void M_DrawCharacter (int cx, int line, int num);
+extern void M_DrawTransPic (int x, int y, qpic_t *pic);
+extern void M_DrawPic (int x, int y, qpic_t *pic);
+
+#if 0
+static int	vid_line, vid_wmodes;
+
+typedef struct
+{
+	int		modenum;
+	char	*desc;
+	int		iscur;
+} modedesc_t;
+#endif
+
+#define MAX_COLUMN_SIZE		9
+#define MODE_AREA_HEIGHT	(MAX_COLUMN_SIZE + 2)
+#define MAX_MODEDESCS		(MAX_COLUMN_SIZE*3)
+
+#if 0
+static modedesc_t	modedescs[MAX_MODEDESCS];
+#endif
+
+/*
+================
+VID_MenuDraw
+================
+*/
+void VID_MenuDraw (void)
+{
+	qpic_t		*p;
+#if 0
+	char		*ptr;
+	int			lnummodes, i, j, k, column, row, dup, dupmode;
+	char		temp[100];
+	vmode_t		*pv;
+#endif
+
+	p = Draw_CachePic ("gfx/vidmodes.lmp");
+	M_DrawPic ( (320-p->width)/2, 4, p);
+
+#if 0
+	vid_wmodes = 0;
+	lnummodes = VID_NumModes ();
+	
+	for (i=1 ; (i<lnummodes) && (vid_wmodes < MAX_MODEDESCS) ; i++)
+	{
+		ptr = VID_GetModeDescription (i);
+		pv = VID_GetModePtr (i);
+
+		k = vid_wmodes;
+
+		modedescs[k].modenum = i;
+		modedescs[k].desc = ptr;
+		modedescs[k].iscur = 0;
+
+		if (i == vid_modenum)
+			modedescs[k].iscur = 1;
+
+		vid_wmodes++;
+
+	}
+
+	if (vid_wmodes > 0)
+	{
+		M_Print (2*8, 36+0*8, "Fullscreen Modes (WIDTHxHEIGHTxBPP)");
+
+		column = 8;
+		row = 36+2*8;
+
+		for (i=0 ; i<vid_wmodes ; i++)
+		{
+			if (modedescs[i].iscur)
+				M_PrintWhite (column, row, modedescs[i].desc);
+			else
+				M_Print (column, row, modedescs[i].desc);
+
+			column += 13*8;
+
+			if ((i % VID_ROW_SIZE) == (VID_ROW_SIZE - 1))
+			{
+				column = 8;
+				row += 8;
+			}
+		}
+	}
+#else
+	M_PrintWhite (8, 36+2*8, currentVideoModeDesc);
+	M_Print (3*8, 36 + MODE_AREA_HEIGHT * 8 + 8*2,
+			 "Video modes must be set from the");
+	M_Print (3*8, 36 + MODE_AREA_HEIGHT * 8 + 8*3,
+			 "command line with -width <width>");
+	M_Print (3*8, 36 + MODE_AREA_HEIGHT * 8 + 8*4,
+			 "and -bpp <bits-per-pixel>");
+#endif
+}
+
+
+/*
+================
+VID_MenuKey
+================
+*/
+void VID_MenuKey (int key)
+{
+	switch (key)
+	{
+	case K_ESCAPE:
+		S_LocalSound ("misc/menu1.wav");
+		M_Menu_Options_f ();
+		break;
+
+	default:
+		break;
+	}
+}
+
 int			gl_stencilbits = 0; //johnfitz
 
 void VID_SyncCvars (void)
